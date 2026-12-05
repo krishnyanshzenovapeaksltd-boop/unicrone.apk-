@@ -2,78 +2,316 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download the UNICRON+ Android app directly or scan the QR code.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Download Unicron App | Android & iPhone Direct Install</title>
+  <meta name="description" content="Scan QR or tap to install the Unicron Installer Incentive App directly on Android and iPhone.">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#D71921">
-  <title>Download UNICRON+ App</title>
-  <link rel="icon" href="logo.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Unicron">
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>body { font-family: Arial, Helvetica, sans-serif; }</style>
-</head>
-<body class="min-h-screen bg-[#FFF5F3] flex items-center justify-center p-4">
-  <main class="w-full max-w-[440px] rounded-[30px]] border border-black/5 bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.12)] sm:p-7">
-    <header class="text-center">
-      <img src="logo.png" alt="UNICRON+ logo" class="mx-auto h-16 w-16 rounded-full border-2 border-[#D71921] bg-white object-cover" onerror="this.onerror=null;this.src='https://via.placeholder.com/64?text=U'">
-      <h1 class="mt-3 text-[26px] font-black tracking-tight"><span class="text-[#D71921]">UNICRON</span>+</h1>
-      <p class="mt-1 text-[11px] text-black/60">RA2 International Limited • A2K Enterprises</p>
-      <span class="mt-3 inline-block rounded-full bg-black px-3 py-1 text-[10px] font-bold text-white">Official Android App Download</span>
-    </header>
-
-    <section class="mt-6 rounded-[26px] border-2 border-[#F7D9D3] bg-[#FFF1ED] p-5 text-center">
-      <img
-        id="download-qr"
-        src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&amp;data=https%3A%2F%2Fmyunicron.com.ng%2Funicron.apk&amp;color=D71921"
-        alt="Scan to download the UNICRON+ APK"
-        width="240"
-        height="240"
-        class="mx-auto h-[240px] w-[240px] rounded-2xl border-4 border-white bg-white"
-      >
-      <p class="mt-3 text-[12px] font-black">Scan to download the app</p>
-      <p class="mt-1 text-[11px] leading-5 text-black/60">The QR code opens the APK download directly. You can also use the button below.</p>
-      <p class="mt-2 break-all font-mono text-[11px] font-bold text-[#D71921]">https://myunicron.com.ng/unicron.apk</p>
-    </section>
-
-    <section class="mt-6 space-y-3">
-      <a
-        id="apk-download"
-        href="https://myunicron.com.ng/unicron.apk"
-        download="unicron.apk"
-        type="application/vnd.android.package-archive"
-        class="block rounded-full bg-[#D71921] px-4 py-4 text-center text-[15px] font-black text-white shadow-lg shadow-red-200 transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-red-200"
-      >📲 Download Android APK</a>
-      <p class="break-all text-center font-mono text-[11px] text-black/60">If the button does not start the download, <a href="https://myunicron.com.ng/unicron.apk" class="font-bold text-[#D71921]">download the APK directly</a>.</p>
-      <button
-        type="button"
-        id="copy-link"
-        class="mx-auto block rounded-full border border-black/10 bg-white px-4 py-2 text-[11px] font-bold text-black hover:bg-gray-50"
-      >Copy APK link</button>
-      <a href="https://myunicron.com.ng" class="block rounded-full bg-black py-3.5 text-center text-[13px] font-bold text-white hover:opacity-90">Open web app / install PWA</a>
-      <p class="text-center text-[10px] leading-4 text-black/50">Android: download and open the APK; approve the install prompt if asked.<br>iPhone: APKs are not supported. Use the web app instead.</p>
-    </section>
-
-    <section class="mt-6 rounded-2xl bg-gray-50 p-4">
-      <h2 class="text-[12px] font-black">Android installation</h2>
-      <ol class="mt-2 list-inside list-decimal space-y-1 text-[11px] leading-5 text-black/70">
-        <li>Scan the QR code, or tap the download button/link.</li>
-        <li>Open the downloaded <b>unicron.apk</b> file.</li>
-        <li>If Android asks, allow your browser to install unknown apps, then tap Install.</li>
-      </ol>
-    </section>
-
-    <p class="mt-6 text-center text-[9px] text-black/35">RA2 International Limited • Designed by Krishnyansh Zenova Peaks Ltd</p>
-  </main>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
   <script>
-    const apkUrl = 'https://myunicron.com.ng/unicron.apk';
-    const copyButton = document.getElementById('copy-link');
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
 
-    copyButton.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(apkUrl);
-        copyButton.textContent = 'Copied!';
-      } catch {
-        window.prompt('Copy the APK download link:', apkUrl);
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #FFF5F3;
+      color: #111111;
+    }
+    .unicron-red { background: #D71921; }
+    .unicron-red-text { color: #D71921; }
+    .unicron-peach { background: #FFF1ED; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-white/95 border-b border-black/5 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-4 h-[68px] flex justify-between items-center">
+      <a href="index.html" class="flex items-center gap-3">
+        <img src="logo.png" alt="Unicron Logo" class="h-10 w-10 rounded-full border-2 border-[#D71921] object-cover bg-white">
+        <div>
+          <span class="block font-black text-[20px] leading-none tracking-tight unicron-red-text">Unicron</span>
+          <p class="text-[9px] font-bold text-black/45 tracking-widest">RA2 INTERNATIONAL</p>
+        </div>
+      </a>
+      <a href="index.html" class="bg-black hover:bg-neutral-800 text-white px-4 py-2 rounded-full text-[11px] font-black transition">
+        Open Web Portal →
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-8">
+
+    <!-- HERO CARD -->
+    <div class="bg-white border border-black/5 rounded-[28px] p-6 sm:p-8 shadow-sm text-center">
+      <div class="inline-flex items-center gap-2 bg-[#FFF1ED] border border-red-100 px-3.5 py-1.5 rounded-full text-[11px] font-black unicron-red-text">
+        <span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+        OFFICIAL DIRECT DOWNLOAD • ANDROID & IPHONE
+      </div>
+
+      <h1 class="mt-4 font-black text-[30px] sm:text-[38px] leading-[1.05] tracking-tight">
+        Install <span class="unicron-red-text">Unicron</span> App
+      </h1>
+      <p class="mt-2 text-[13px] text-black/65 max-w-md mx-auto">
+        No Play Store or App Store wait. Install directly from your browser in 10 seconds to log installations and earn <b>₦5,000</b> per unit.
+      </p>
+
+      <!-- ALREADY INSTALLED BANNER -->
+      <div id="installedBanner" class="hidden mt-5 bg-green-50 border-2 border-green-200 rounded-[20px] p-4 text-center">
+        <p class="font-black text-green-800 text-[14px]">✅ Unicron App is Running!</p>
+        <p class="text-[12px] text-green-700 mt-1">You are viewing the installed app version.</p>
+        <a href="index.html" class="inline-block mt-3 bg-green-700 text-white px-6 py-2.5 rounded-full text-[12px] font-black">
+          Go to Installer Login
+        </a>
+      </div>
+
+      <!-- AUTO-DETECTED PRIMARY ACTION BOX -->
+      <div id="smartInstallArea" class="mt-6 space-y-3 max-w-md mx-auto">
+
+        <!-- ANDROID / CHROME ONE-TAP WEB APP INSTALL -->
+        <div id="androidCard" class="bg-[#FFF1ED] border-2 border-[#D71921] rounded-[22px] p-5 text-left">
+          <div class="flex items-center justify-between">
+            <span class="bg-[#D71921] text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Android Direct</span>
+            <span class="text-[11px] font-bold text-black/50">Instant Web App</span>
+          </div>
+          <h2 class="font-black text-[18px] mt-2.5">Install on Android</h2>
+          <p class="text-[12px] text-black/65 mt-1">
+            Tap below to add Unicron directly to your home screen with full camera &amp; GPS access.
+          </p>
+
+          <!-- Native PWA Install Button (enabled when browser supports prompt) -->
+          <button type="button" id="pwaInstallBtn" onclick="triggerPwaInstall()" class="mt-4 w-full unicron-red hover:bg-red-700 text-white py-3.5 rounded-full font-black text-[14px] shadow-md transition flex items-center justify-center gap-2">
+            <span>📲 Install Unicron Web App</span>
+          </button>
+
+          <!-- Direct APK Download Button -->
+          <a id="apkDownloadLink" href="/unicron.apk" download="unicron.apk" class="mt-2.5 w-full bg-black hover:bg-neutral-800 text-white py-3 rounded-full font-bold text-[12px] transition flex items-center justify-center gap-2">
+            <span>⬇️ Direct Download Android APK</span>
+          </a>
+
+          <p id="androidManualHint" class="hidden mt-3 text-[11px] bg-white border border-red-200 rounded-xl p-3 text-black/80 leading-5">
+            <b>Manual Install:</b> Tap the <b>⋮ (3 dots)</b> menu at the top-right of Chrome, then tap <b>"Install app"</b> or <b>"Add to Home screen"</b>.
+          </p>
+        </div>
+
+        <!-- IPHONE / IPAD (iOS SAFARI) DIRECT INSTALL -->
+        <div id="iosCard" class="bg-gray-50 border-2 border-black rounded-[22px] p-5 text-left">
+          <div class="flex items-center justify-between">
+            <span class="bg-black text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">iPhone / iPad (iOS)</span>
+            <span class="text-[11px] font-bold text-black/50">No App Store Needed</span>
+          </div>
+          <h2 class="font-black text-[18px] mt-2.5">Install on iPhone</h2>
+
+          <!-- Warning if opened inside WhatsApp / Instagram / Chrome on iOS -->
+          <div id="iosNonSafariWarning" class="hidden mt-2.5 bg-amber-50 border border-amber-300 rounded-xl p-3 text-[11px] text-amber-900 leading-5">
+            <b>⚠️ Open in Safari Required:</b> You opened this link inside an in-app browser or Chrome. Tap <b>•••</b> or <b>Share</b> and choose <b>"Open in Safari"</b> first to install on iPhone.
+          </div>
+
+          <div class="mt-3 bg-white border border-black/10 rounded-xl p-3.5 space-y-2.5 text-[12px]">
+            <div class="flex items-start gap-2.5">
+              <span class="bg-black text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">1</span>
+              <p>In <b>Safari</b>, tap the <b>Share</b> button <span class="inline-block border px-1.5 py-0.2 rounded font-mono text-[11px] bg-gray-100">⬆️</span> at the bottom of your screen.</p>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="bg-black text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">2</span>
+              <p>Scroll down and tap <b>"Add to Home Screen"</b> <span class="inline-block border px-1.5 py-0.2 rounded font-mono text-[11px] bg-gray-100">＋</span>, then tap <b>Add</b>.</p>
+            </div>
+          </div>
+
+          <a href="index.html" class="mt-3.5 w-full bg-black hover:bg-neutral-800 text-white py-3 rounded-full font-black text-[12px] transition flex items-center justify-center">
+            🚀 Launch Web App Now
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SHAREABLE QR CODE SECTION -->
+    <div class="mt-6 bg-white border border-black/5 rounded-[28px] p-6 sm:p-8 text-center shadow-sm">
+      <h3 class="font-black text-[18px]">Share QR Code with Electricians</h3>
+      <p class="text-[12px] text-black/60 mt-1">
+        Any Android or iPhone camera can scan this QR code to open this direct download page.
+      </p>
+
+      <div class="mt-5 inline-block bg-[#FFF1ED] border-2 border-red-100 rounded-[24px] p-5">
+        <div id="downloadQrBox" class="w-[210px] h-[210px] mx-auto rounded-2xl border-4 border-[#D71921] bg-white p-2 flex items-center justify-center"></div>
+        <p id="qrUrlLabel" class="font-mono text-[11px] font-black text-[#D71921] mt-3 break-all">
+          https://myunicron.com.ng/download.html
+        </p>
+      </div>
+
+      <div class="mt-4 flex flex-wrap justify-center gap-2.5">
+        <button type="button" onclick="downloadQrPng()" class="bg-black hover:bg-neutral-800 text-white px-5 py-2.5 rounded-full text-[11px] font-black transition">
+          💾 Save QR Image
+        </button>
+        <button type="button" onclick="copyDownloadLink()" id="copyLinkBtn" class="bg-white hover:bg-gray-50 border-2 border-black px-5 py-2.5 rounded-full text-[11px] font-black transition">
+          🔗 Copy Download Link
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-10 border-t border-black/5 py-6 text-center bg-white/60 px-4">
+    <p class="font-black tracking-[0.18em] text-[10px] unicron-red-text">RELIABLE POWER. LIMITLESS POSSIBILITIES. • UNICRON</p>
+    <p class="text-[11px] text-black/45 mt-1.5">
+      © 2026 Unicron Nigeria • RA2 International • A2K Enterprises • Wema Bank 0127884170
+    </p>
+    <p class="mt-2 text-[11px] font-black">
+      Designed by <span class="unicron-red-text">Krishnyansh Zenova Peaks Ltd</span>
+    </p>
+  </footer>
+
+  <script>
+    'use strict';
+
+    let deferredInstallPrompt = null;
+    const downloadPageUrl = window.location.origin + '/download.html';
+
+    // Capture Android/Chrome native PWA install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) {
+        btn.innerHTML = '<span>📲 Tap Here to Install App Instantly</span>';
       }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('installedBanner').classList.remove('hidden');
+    });
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+        }
+      } else {
+        document.getElementById('androidManualHint').classList.remove('hidden');
+      }
+    }
+
+    function detectPlatformAndArrange() {
+      const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (isStandalone) {
+        document.getElementById('installedBanner').classList.remove('hidden');
+      }
+
+      const container = document.getElementById('smartInstallArea');
+      const androidCard = document.getElementById('androidCard');
+      const iosCard = document.getElementById('iosCard');
+
+      if (isIOS) {
+        // Put iPhone card first and highlight it
+        container.insertBefore(iosCard, androidCard);
+        iosCard.classList.remove('bg-gray-50');
+        iosCard.classList.add('bg-[#FFF1ED]', 'border-[#D71921]');
+        androidCard.classList.remove('bg-[#FFF1ED]', 'border-[#D71921]');
+        androidCard.classList.add('bg-gray-50', 'border-black/15');
+
+        // Detect non-Safari browsers on iOS (Chrome, Firefox, WhatsApp, Instagram, FB)
+        const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp/i.test(ua);
+        if (!isSafari) {
+          document.getElementById('iosNonSafariWarning').classList.remove('hidden');
+        }
+      } else if (isAndroid) {
+        // Keep Android card primary and soften iOS card
+        iosCard.classList.remove('border-black');
+        iosCard.classList.add('border-black/15');
+      }
+    }
+
+    function checkApkAvailability() {
+      fetch('/unicron.apk', { method: 'HEAD' })
+        .then((res) => {
+          if (!res.ok) {
+            const apkBtn = document.getElementById('apkDownloadLink');
+            if (apkBtn) apkBtn.classList.add('hidden');
+          }
+        })
+        .catch(() => {
+          const apkBtn = document.getElementById('apkDownloadLink');
+          if (apkBtn) apkBtn.classList.add('hidden');
+        });
+    }
+
+    function renderQrCode() {
+      const box = document.getElementById('downloadQrBox');
+      const label = document.getElementById('qrUrlLabel');
+      if (label) label.innerText = downloadPageUrl;
+      if (box && typeof QRCode !== 'undefined') {
+        box.innerHTML = '';
+        new QRCode(box, {
+          text: downloadPageUrl,
+          width: 190,
+          height: 190,
+          colorDark: '#D71921',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+    }
+
+    function downloadQrPng() {
+      const canvas = document.querySelector('#downloadQrBox canvas');
+      const img = document.querySelector('#downloadQrBox img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : img ? img.src : null;
+      if (!dataUrl) {
+        alert('QR code is still loading. Please try again.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'unicron-app-qr.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    async function copyDownloadLink() {
+      const btn = document.getElementById('copyLinkBtn');
+      try {
+        await navigator.clipboard.writeText(downloadPageUrl);
+        btn.innerText = '✅ Link Copied!';
+        setTimeout(() => {
+          btn.innerText = '🔗 Copy Download Link';
+        }, 2500);
+      } catch {
+        prompt('Copy this direct download link:', downloadPageUrl);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      detectPlatformAndArrange();
+      checkApkAvailability();
+      renderQrCode();
     });
   </script>
 </body>
