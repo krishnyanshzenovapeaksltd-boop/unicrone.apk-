@@ -72,23 +72,54 @@ function requireAdmin(req, res, next) {
   });
 }
 
-// ==================== EXPLICIT DOWNLOAD & PWA ROUTES ====================
-const apkPath = path.join(__dirname, 'unicron.apk');
+// ==================== HELPER: RESOLVE STATIC FILE PATH ====================
+function resolveAppFile(filename) {
+  const rootPath = path.join(__dirname, filename);
+  if (fs.existsSync(rootPath)) return rootPath;
+  const publicPath = path.join(__dirname, 'public', filename);
+  if (fs.existsSync(publicPath)) return publicPath;
+  return null;
+}
 
-app.get('/download.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'download.html'), (err) => {
+// ==================== EXPLICIT DOWNLOAD & PWA ROUTES ====================
+app.get(['/download.html', '/download', '/app'], (req, res) => {
+  const downloadFile = resolveAppFile('download.html');
+  if (!downloadFile) {
+    return res.status(404).send('download.html not found. Place download.html in the root or public folder.');
+  }
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(downloadFile, (err) => {
     if (err && !res.headersSent) {
-      res.status(err.statusCode || 404).send('Download page unavailable');
+      res.status(err.statusCode || 500).send('Download page unavailable');
     }
   });
 });
 
+app.get('/api/download-info', (req, res) => {
+  const apkFile = resolveAppFile('unicron.apk');
+  let apkSizeMB = null;
+  if (apkFile) {
+    try {
+      const stats = fs.statSync(apkFile);
+      apkSizeMB = (stats.size / (1024 * 1024)).toFixed(1);
+    } catch {}
+  }
+  return res.json({
+    success: true,
+    apkAvailable: Boolean(apkFile),
+    apkSizeMB,
+    pwaUrl: '/index.html',
+    downloadUrl: '/download.html'
+  });
+});
+
 app.get(['/unicron.apk', '/download.apk'], (req, res) => {
-  if (!fs.existsSync(apkPath)) {
+  const apkFile = resolveAppFile('unicron.apk');
+  if (!apkFile) {
     return res.status(404).send('APK not found. Place unicron.apk beside server.js.');
   }
   res.download(
-    apkPath,
+    apkFile,
     'unicron.apk',
     { headers: { 'Content-Type': 'application/vnd.android.package-archive' } },
     (err) => {
@@ -100,8 +131,8 @@ app.get(['/unicron.apk', '/download.apk'], (req, res) => {
 });
 
 app.get('/manifest.json', (req, res) => {
-  const filePath = path.join(__dirname, 'manifest.json');
-  if (!fs.existsSync(filePath)) {
+  const filePath = resolveAppFile('manifest.json');
+  if (!filePath) {
     return res.status(404).json({ error: 'manifest.json not found' });
   }
   res.setHeader('Content-Type', 'application/manifest+json');
@@ -109,21 +140,22 @@ app.get('/manifest.json', (req, res) => {
 });
 
 app.get('/icon.png', (req, res) => {
-  const filePath = path.join(__dirname, 'icon.png');
-  if (!fs.existsSync(filePath)) return res.status(404).send('icon.png not found');
+  const filePath = resolveAppFile('icon.png') || resolveAppFile('logo.png');
+  if (!filePath) return res.status(404).send('icon.png not found');
   res.sendFile(filePath);
 });
 
 app.get('/logo.png', (req, res) => {
-  const filePath = path.join(__dirname, 'logo.png');
-  if (!fs.existsSync(filePath)) return res.status(404).send('logo.png not found');
+  const filePath = resolveAppFile('logo.png') || resolveAppFile('icon.png');
+  if (!filePath) return res.status(404).send('logo.png not found');
   res.sendFile(filePath);
 });
 
 app.get('/sw.js', (req, res) => {
-  const filePath = path.join(__dirname, 'sw.js');
-  if (!fs.existsSync(filePath)) return res.status(404).send('sw.js not found');
+  const filePath = resolveAppFile('sw.js');
+  if (!filePath) return res.status(404).send('sw.js not found');
   res.setHeader('Content-Type', 'application/javascript');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(filePath);
 });
 
@@ -1162,14 +1194,18 @@ app.get('/api/admin/withdraw-requests', requireAdmin, async (req, res) => {
 
 // ==================== FRONTEND & FALLBACK ROUTES ====================
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  const indexFile = resolveAppFile('index.html');
+  if (!indexFile) return res.status(404).send('index.html not found');
+  res.sendFile(indexFile);
 });
 
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found: ' + req.path });
   }
-  return res.sendFile(path.join(__dirname, 'index.html'));
+  const indexFile = resolveAppFile('index.html');
+  if (!indexFile) return res.status(404).send('index.html not found');
+  return res.sendFile(indexFile);
 });
 
 // ==================== START SERVER ====================
