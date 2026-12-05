@@ -1,39 +1,141 @@
-name: Build Unicron APK + AAB
+name: Build & Deploy Unicron Portal + Android APK
+
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  verify-and-test:
+    name: Validate Server, HTML & Required Assets
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
         with:
-          flutter-version: '3.19.0'
-          channel: 'stable'
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
 
-      - name: Get dependencies
-        run: flutter pub get
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          else
+            npm init -y
+            npm install express cors multer firebase-admin bcryptjs
+          fi
 
-      - name: Build APK Release
-        run: flutter build apk --release --no-tree-shake-icons
+      - name: Verify required files exist
+        run: |
+          for file in server.js index.html download.html; do
+            if [ ! -f "$file" ] && [ ! -f "public/$file" ]; then
+              echo "❌ Missing required file: $file"
+              exit 1
+            fi
+            echo "✅ Found $file"
+          done
 
-      - name: Build AppBundle Release
-        run: flutter build appbundle --release --no-tree-shake-icons
+      - name: Syntax check server.js
+        run: node --check server.js
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v3
+      - name: Smoke test server startup & routes
+        env:
+          PORT: 10000
+          ADMIN_PASSWORD: ci-test-password
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          sleep 3
+
+          curl -f -s -o /dev/null -w "GET / -> %{http_code}\n" http://localhost:10000/
+          curl -f -s -o /dev/null -w "GET /download.html -> %{http_code}\n" http://localhost:10000/download.html
+          curl -f -s -o /dev/null -w "GET /download -> %{http_code}\n" http://localhost:10000/download
+          curl -f -s http://localhost:10000/api/banks | grep -q "Wema Bank" && echo "✅ /api/banks verified"
+          curl -f -s http://localhost:10000/api/download-info | grep -q "downloadUrl" && echo "✅ /api/download-info verified"
+
+          kill $SERVER_PID
+
+  build-android-apk:
+    name: Build Android APK (TWA / Bubblewrap)
+    runs-on: ubuntu-latest
+    needs: verify-and-test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17 & Android SDK
+        uses: actions/setup-java@v4
         with:
-          name: unicron-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Upload AAB
-        uses: actions/upload-artifact@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
         with:
-          name: unicron-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+          node-version: '20'
+
+      - name: Build TWA APK if twa-manifest.json exists
+        id: twa_build
+        run: |
+          if [ -f "twa-manifest.json" ]; then
+            npm install -g @bubblewrap/cli
+            bubblewrap update --skipVersionUpgrade
+            bubblewrap build --skipPwaValidation
+            if [ -f "app-release-signed.apk" ]; then
+              cp app-release-signed.apk unicron.apk
+              echo "apk_built=true" >> $GITHUB_OUTPUT
+            elif [ -f "app-release-unsigned.apk" ]; then
+              cp app-release-unsigned.apk unicron.apk
+              echo "apk_built=true" >> $GITHUB_OUTPUT
+            fi
+          else
+            echo "ℹ️ No twa-manifest.json found — skipping APK build (using existing unicron.apk if present)."
+            echo "apk_built=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Upload unicron.apk artifact
+        if: steps.twa_build.outputs.apk_built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unicron-android-apk
+          path: unicron.apk
+          retention-days: 30
+
+  deploy-render:
+    name: Trigger Render Production Deploy
+    runs-on: ubuntu-latest
+    needs: verify-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -f -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "✅ Render deployment triggered!"
+          else
+            echo "ℹ️ RENDER_DEPLOY_HOOK_URL secret not set — Render auto-deploy on git push will handle deployment."
+          fi
